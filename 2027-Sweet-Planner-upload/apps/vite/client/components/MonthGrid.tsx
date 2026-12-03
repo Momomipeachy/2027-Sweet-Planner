@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom"
 import { BookHeart, CalendarClock, CheckSquare } from "lucide-react"
 import { dateKey, daysInMonth, firstWeekday, monthHighlights, tagsFor, type MonthInfo } from "../lib/calendar2027"
 import type { DayEntry } from "../lib/planner"
@@ -20,6 +21,7 @@ export function MonthGrid({ month, selected, onSelect, getEntry }: Props) {
   const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: total }, (_, i) => i + 1)]
   while (cells.length % 7 !== 0) cells.push(null)
   const highlights = monthHighlights(month.index)
+  const navigate = useNavigate()
 
   return (
     <section aria-label={`${month.name} calendar`} className="flex flex-col gap-ds-lg" data-oid="9b0d7f8698" data-oid-component-root="true" data-oid-callsite-deletable="true" data-oid-callsite-single="true">
@@ -44,7 +46,7 @@ export function MonthGrid({ month, selected, onSelect, getEntry }: Props) {
           </ul>
         </div>
 
-        <div className="mt-ds-lg grid grid-cols-7 gap-ds-xs md:gap-ds-sm" data-oid="11f206cd6b" data-oid-text-editable="false" data-oid-text-source="element:span|element:span|element:span|element:span|element:span|element:span|element:span|expression:9ee709da31d9">
+        <div className="mt-ds-lg grid grid-cols-7 gap-ds-xs md:gap-ds-sm" data-oid="11f206cd6b" data-oid-text-editable="false" data-oid-text-source="element:span|element:span|element:span|element:span|element:span|element:span|element:span|expression:8bd6cfae7cab">
           <span className="type-label py-ds-xs text-center text-[var(--m-strong)]" data-oid="7a7278ceee">Sun</span>
           <span className="type-label py-ds-xs text-center text-muted-foreground" data-oid="47509bcdf2">Mon</span>
           <span className="type-label py-ds-xs text-center text-muted-foreground" data-oid="e159845be9">Tue</span>
@@ -66,7 +68,10 @@ export function MonthGrid({ month, selected, onSelect, getEntry }: Props) {
               <button
                 key={key}
                 type="button"
-                onClick={() => onSelect(key)}
+                onClick={() => {
+                  onSelect(key)
+                  navigate(`/day/${key}`)
+                }}
                 data-selected={selected === key}
                 data-ph={Boolean(ph)}
                 data-sunday={index % 7 === 0}

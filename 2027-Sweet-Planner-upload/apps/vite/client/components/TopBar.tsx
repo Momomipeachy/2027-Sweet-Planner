@@ -1,9 +1,11 @@
-import { Heart } from "lucide-react"
+import { Heart, LogOut } from "lucide-react"
+import { displayName, useAuth } from "../lib/auth"
 import { MONTHS } from "../lib/calendar2027"
 
 type Props = { month: number; onSelect: (m: number) => void }
 
 export function TopBar({ month, onSelect }: Props) {
+  const { user, signOut } = useAuth()
   return (
     <header className="flex flex-col gap-ds-md xl:flex-row xl:items-center xl:justify-between" data-oid="453034104a" data-oid-component-root="true" data-oid-callsite-deletable="true" data-oid-callsite-single="true">
       <div className="flex items-center gap-ds-sm" data-oid="efdf6a8714">
@@ -33,6 +35,18 @@ export function TopBar({ month, onSelect }: Props) {
           ))}
         </div>
       </nav>
+
+      <div className="flex items-center gap-ds-sm" data-oid="d3cd99cf46">
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--m-soft)] type-label text-[var(--m-ink)]" data-oid="8cc5abe151">{displayName(user).charAt(0).toUpperCase()}</span>
+        <div className="flex flex-col" data-oid="0f4377a706">
+          <span className="type-label text-card-foreground" data-oid="169b757af9">{displayName(user)}</span>
+          <span className="type-caption text-muted-foreground" data-oid="4bb5dbbc26">{user?.email ?? "Saved on this device"}</span>
+        </div>
+        <button type="button" onClick={() => void signOut()} className="ds-button ds-button-secondary inline-flex items-center gap-ds-xs" data-oid="9ec8570b06" data-oid-text-editable="false">
+          <LogOut className="h-4 w-4" data-oid="d914e005cc" />
+          {user ? "Log out" : "Sign up"}
+        </button>
+      </div>
     </header>
   )
 }

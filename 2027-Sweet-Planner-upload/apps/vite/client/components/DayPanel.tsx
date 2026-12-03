@@ -1,4 +1,6 @@
 import { useState } from "react"
+import { Link } from "react-router-dom"
+import { ArrowUpRight } from "lucide-react"
 import { CalendarClock, CheckSquare, NotebookPen, Plus, Trash2, X } from "lucide-react"
 import { formatLong, tagsFor } from "../lib/calendar2027"
 import { uid, type DayEntry } from "../lib/planner"
@@ -32,10 +34,14 @@ export function DayPanel({ dateKey, entry, update }: Props) {
   return (
     <aside
       aria-label="Day planner"
-      className="flex flex-col rounded-xl border border-border bg-card/95 p-ds-md shadow-lg backdrop-blur md:p-ds-lg lg:col-span-2 2xl:sticky 2xl:top-ds-lg 2xl:col-span-1 2xl:h-[calc(100vh-140px)] 2xl:min-h-[640px]" data-oid="c6e3d1c864" data-oid-component-root="true" data-oid-callsite-deletable="true" data-oid-callsite-single="true" data-oid-text-editable="false" data-oid-text-source="element:p|element:h2|expression:b73df9088928|element:div"
+      className="flex flex-col rounded-xl border border-border bg-card/95 p-ds-md shadow-lg backdrop-blur md:p-ds-lg lg:col-span-2 2xl:sticky 2xl:top-ds-lg 2xl:col-span-1 2xl:h-[calc(100vh-140px)] 2xl:min-h-[640px]" data-oid="c6e3d1c864" data-oid-component-root="true" data-oid-callsite-deletable="true" data-oid-callsite-single="true" data-oid-text-editable="false"
     >
       <p className="type-caption text-[var(--m-strong)] uppercase" data-oid="aaea3276b9">Your day</p>
       <h2 className="type-heading mt-ds-xs text-[30px] text-foreground" data-oid="b843bfb771">{formatLong(dateKey)}</h2>
+      <Link to={`/day/${dateKey}`} className="type-label mt-ds-xs inline-flex w-fit items-center gap-ds-xs text-[var(--m-strong)] hover:underline" data-oid="166653669a">
+        Open full day timeline
+        <ArrowUpRight className="h-4 w-4" data-oid="15224c682f" />
+      </Link>
       {tags.length > 0 && (
         <ul className="mt-ds-sm flex flex-wrap gap-ds-xs" data-oid="4aaeff2878">
           {tags.map((t, index) => (

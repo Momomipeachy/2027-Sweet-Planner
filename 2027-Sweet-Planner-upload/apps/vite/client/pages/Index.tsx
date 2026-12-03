@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react"
+import { useSearchParams } from "react-router-dom"
 import { DayPanel } from "../components/DayPanel"
 import { MonthGrid } from "../components/MonthGrid"
 import { MonthHero } from "../components/MonthHero"
@@ -11,8 +12,11 @@ const startMonth = now.getFullYear() === 2027 ? now.getMonth() : 0
 const startDay = now.getFullYear() === 2027 ? now.getDate() : 1
 
 export default function Index() {
-  const [month, setMonth] = useState(startMonth)
-  const [selected, setSelected] = useState(dateKey(startMonth, startDay))
+  const [params] = useSearchParams()
+  const param = params.get("date")
+  const fromParam = param && /^2027-\d{2}-\d{2}$/.test(param) ? param : null
+  const [month, setMonth] = useState(fromParam ? Number(fromParam.slice(5, 7)) - 1 : startMonth)
+  const [selected, setSelected] = useState(fromParam ?? dateKey(startMonth, startDay))
   const { get, update } = usePlanner()
   const info = MONTHS[month]
   const vars = {

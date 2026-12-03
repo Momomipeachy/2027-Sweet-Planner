@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useAuth } from "./auth"
+import { supabase } from "./supabase"
 
-export type ScheduleItem = { id: string; time: string; title: string }
+const TABLE = "planner_data"
+
+export type ScheduleItem = { id: string; time: string; title: string; end?: string; note?: string }
 export type TodoItem = { id: string; text: string; done: boolean }
 export type DayEntry = { schedule: ScheduleItem[]; todos: TodoItem[]; journal: string; mood: string }
 
@@ -36,26 +40,58 @@ const SEED: Record<string, DayEntry> = {
   },
 }
 
-function load(): Record<string, DayEntry> {
+function load(key: string, seed: boolean): Record<string, DayEntry> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(key)
     if (raw) return JSON.parse(raw)
   } catch {
     /* ignore */
   }
-  return SEED
+  return seed ? SEED : {}
 }
 
 export function usePlanner() {
-  const [data, setData] = useState<Record<string, DayEntry>>(load)
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  const storageKey = userId ? `${STORAGE_KEY}:${userId}` : STORAGE_KEY
+  const [data, setData] = useState<Record<string, DayEntry>>(() => load(storageKey, !userId))
+  const remoteReady = useRef(false)
+  const saveTimer = useRef<number | undefined>(undefined)
+
+  // Pull this account's planner from the cloud once signed in.
+  useEffect(() => {
+    remoteReady.current = false
+    setData(load(storageKey, !userId))
+    if (!supabase || !userId) return
+    let active = true
+    supabase
+      .from(TABLE)
+      .select("data")
+      .eq("user_id", userId)
+      .maybeSingle()
+      .then(({ data: row, error }) => {
+        if (!active) return
+        if (!error && row?.data) setData(row.data as Record<string, DayEntry>)
+        remoteReady.current = !error
+      })
+    return () => {
+      active = false
+    }
+  }, [storageKey, userId])
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      localStorage.setItem(storageKey, JSON.stringify(data))
     } catch {
       /* ignore */
     }
-  }, [data])
+    if (!supabase || !userId || !remoteReady.current) return
+    window.clearTimeout(saveTimer.current)
+    const client = supabase
+    saveTimer.current = window.setTimeout(() => {
+      client.from(TABLE).upsert({ user_id: userId, data, updated_at: new Date().toISOString() }).then(() => undefined)
+    }, 600)
+  }, [data, storageKey, userId])
 
   const get = useCallback((key: string) => data[key] ?? EMPTY_ENTRY, [data])
 
