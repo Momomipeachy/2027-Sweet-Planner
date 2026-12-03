@@ -2,5 +2,19 @@
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @vibe/app-vite build",
-  "outputDirectory": "apps/vite/dist"
+  "outputDirectory": "apps/vite/dist",
+  "rewrites": [
+    {
+      "source": "/auth",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/day/:date",
+      "destination": "/index.html"
+    }
+  ]
 }
