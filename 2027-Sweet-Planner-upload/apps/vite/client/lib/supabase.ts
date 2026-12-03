@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 // Only the Project URL and the "anon" / publishable key belong in this file.
 // Never paste the service_role (secret) key.
 const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL ?? ""
-const SUPABASE_ANON_KEY: string = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ""
+const SUPABASE_ANON_KEY: string = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ""
 
 export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 

@@ -13,8 +13,8 @@ const vars = {
 } as CSSProperties
 
 export default function Auth() {
-  const { user, guest, loading, configured, signUp, signIn, continueAsGuest } = useAuth()
-  const [mode, setMode] = useState<"signup" | "login">("signup")
+  const { user, guest, loading, configured, signUp, signIn, resetPassword, continueAsGuest } = useAuth()
+  const [mode, setMode] = useState<"signup" | "login" | "forgot">("signup")
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -28,6 +28,14 @@ export default function Auth() {
     e.preventDefault()
     setError("")
     setNotice("")
+    if (mode === "forgot") {
+      setBusy(true)
+      const res = await resetPassword(email.trim())
+      setBusy(false)
+      if (res.error) setError(res.error)
+      else setNotice("If that email has an account, a reset link is on its way. Open it to choose a new password.")
+      return
+    }
     if (password.length < 6) {
       setError("Password needs at least 6 characters.")
       return
@@ -86,9 +94,9 @@ export default function Auth() {
             </div>
           </div>
 
-          <h2 className="type-heading mt-ds-lg text-[32px] text-card-foreground" data-oid="ddc88ee7e0">{mode === "signup" ? "Create your planner" : "Welcome back"}</h2>
+          <h2 className="type-heading mt-ds-lg text-[32px] text-card-foreground" data-oid="ddc88ee7e0">{mode === "signup" ? "Create your planner" : mode === "login" ? "Welcome back" : "Forgot your password?"}</h2>
           <p className="type-caption mt-ds-xs text-muted-foreground" data-oid="52048cd468">
-            {mode === "signup" ? "Just an email and password — it takes a few seconds." : "Log in to open your 2027 planner."}
+            {mode === "signup" ? "Just an email and password — it takes a few seconds." : mode === "login" ? "Log in to open your 2027 planner." : "Enter your email and we'll send you a link to set a new password."}
           </p>
 
           {!configured && (
@@ -97,7 +105,7 @@ export default function Auth() {
             </p>
           )}
 
-          <form onSubmit={submit} className="mt-ds-lg flex flex-col gap-ds-md" data-oid="76fb9ee387" data-oid-text-editable="false" data-oid-text-source="expression:e21ab3bdfd15|element:div|element:div|expression:b09dae07c6cb|expression:7674e99161cb|element:button">
+          <form onSubmit={submit} className="mt-ds-lg flex flex-col gap-ds-md" data-oid="76fb9ee387" data-oid-text-editable="false" data-oid-text-source="expression:e21ab3bdfd15|element:div|expression:11c390a9f854|expression:b09dae07c6cb|expression:7674e99161cb|element:button|expression:b5b9adcbcc6b">
             {mode === "signup" && (
               <div className="ds-field" data-oid="2b1d95f7af">
                 <label htmlFor="auth-name" className="ds-field-label" data-oid="872f6f54ac">Your name</label>
@@ -114,21 +122,35 @@ export default function Auth() {
                 <input id="auth-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" className="ds-input w-full pl-ds-xl" data-oid="cbf151a8b6" />
               </div>
             </div>
+            {mode !== "forgot" && (
             <div className="ds-field" data-oid="87d8acdcc0">
-              <label htmlFor="auth-password" className="ds-field-label" data-oid="972bec40ab">Password</label>
+              <div className="flex items-center justify-between" data-oid="f6933f4aae" data-oid-text-editable="false" data-oid-text-source="element:label|expression:f9f93e0f8a79">
+                <label htmlFor="auth-password" className="ds-field-label" data-oid="972bec40ab">Password</label>
+                {mode === "login" && (
+                  <button type="button" onClick={() => { setMode("forgot"); setError(""); setNotice("") }} className="type-caption text-[var(--m-strong)] underline-offset-4 hover:underline" data-oid="872030a735">
+                    Forgot password?
+                  </button>
+                )}
+              </div>
               <div className="relative" data-oid="8c21665e85">
                 <Lock className="pointer-events-none absolute left-ds-sm top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" data-oid="ac0b7dc1b9" />
                 <input id="auth-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={mode === "signup" ? "new-password" : "current-password"} className="ds-input w-full pl-ds-xl" data-oid="25a964d1e3" />
               </div>
             </div>
+            )}
 
             {error && <p role="alert" className="type-caption rounded-lg bg-destructive/10 p-ds-sm text-destructive" data-oid="53a57a518f">{error}</p>}
             {notice && <p role="status" className="type-caption rounded-lg bg-accent p-ds-sm text-accent-foreground" data-oid="43edc9f568">{notice}</p>}
 
             <button type="submit" disabled={busy || !configured} className="ds-button ds-button-primary inline-flex items-center justify-center gap-ds-xs disabled:opacity-50" data-oid="785a801273" data-oid-text-editable="false">
               <Sparkles className="h-4 w-4" data-oid="a05fa70f56" />
-              {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Log in"}
+              {busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "login" ? "Log in" : "Send reset link"}
             </button>
+            {mode === "forgot" && (
+              <button type="button" onClick={() => { setMode("login"); setError(""); setNotice("") }} className="type-label text-muted-foreground hover:text-foreground" data-oid="6ef6332ad8">
+                Back to log in
+              </button>
+            )}
           </form>
 
           {!configured && (

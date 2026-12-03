@@ -12,6 +12,8 @@ type AuthContextValue = {
   signUp: (email: string, password: string, name: string) => Promise<AuthResult>
   signIn: (email: string, password: string) => Promise<AuthResult>
   signOut: () => Promise<void>
+  resetPassword: (email: string) => Promise<AuthResult>
+  updatePassword: (password: string) => Promise<AuthResult>
   continueAsGuest: () => void
 }
 
@@ -45,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { display_name: name }, emailRedirectTo: window.location.href.split("#")[0] },
+      options: { data: { display_name: name }, emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}auth` },
     })
     if (error) return { error: error.message }
     return { needsConfirmation: !data.session }
@@ -64,6 +66,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
+  const resetPassword = useCallback(async (email: string): Promise<AuthResult> => {
+    if (!supabase) return { error: "Accounts aren't connected yet." }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}reset-password`,
+    })
+    return error ? { error: error.message } : {}
+  }, [])
+
+  const updatePassword = useCallback(async (password: string): Promise<AuthResult> => {
+    if (!supabase) return { error: "Accounts aren't connected yet." }
+    const { error } = await supabase.auth.updateUser({ password })
+    return error ? { error: error.message } : {}
+  }, [])
+
   const continueAsGuest = useCallback(() => {
     if (supabaseConfigured) return
     localStorage.setItem(GUEST_KEY, "1")
@@ -71,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, loading, configured: supabaseConfigured, guest, signUp, signIn, signOut, continueAsGuest }),
-    [user, loading, guest, signUp, signIn, signOut, continueAsGuest],
+    () => ({ user, loading, configured: supabaseConfigured, guest, signUp, signIn, signOut, resetPassword, updatePassword, continueAsGuest }),
+    [user, loading, guest, signUp, signIn, signOut, resetPassword, updatePassword, continueAsGuest],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
