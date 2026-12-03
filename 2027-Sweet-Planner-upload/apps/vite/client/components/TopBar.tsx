@@ -1,11 +1,14 @@
-import { Heart, LogOut } from "lucide-react"
-import { displayName, useAuth } from "../lib/auth"
+import { Cloud, CloudOff, Heart, LogOut, RefreshCw } from "lucide-react"
+import { avatarUrl, displayName, useAuth } from "../lib/auth"
+import { usePlanner } from "../lib/planner"
 import { MONTHS } from "../lib/calendar2027"
 
 type Props = { month: number; onSelect: (m: number) => void }
 
 export function TopBar({ month, onSelect }: Props) {
   const { user, signOut } = useAuth()
+  const { syncState } = usePlanner()
+  const avatar = avatarUrl(user)
   return (
     <header className="flex flex-col gap-ds-md xl:flex-row xl:items-center xl:justify-between" data-oid="453034104a" data-oid-component-root="true" data-oid-callsite-deletable="true" data-oid-callsite-single="true">
       <div className="flex items-center gap-ds-sm" data-oid="efdf6a8714">
@@ -37,14 +40,19 @@ export function TopBar({ month, onSelect }: Props) {
       </nav>
 
       <div className="flex items-center gap-ds-sm" data-oid="d3cd99cf46">
-        <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--m-soft)] type-label text-[var(--m-ink)]" data-oid="8cc5abe151">{displayName(user).charAt(0).toUpperCase()}</span>
+        <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-[var(--m-soft)] type-label text-[var(--m-ink)]" data-oid="8cc5abe151">
+          {avatar ? <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.hidden = true }} data-oid="9c2cbf064f" /> : displayName(user).charAt(0).toUpperCase()}
+        </span>
         <div className="flex flex-col" data-oid="0f4377a706">
           <span className="type-label text-card-foreground" data-oid="169b757af9">{displayName(user)}</span>
-          <span className="type-caption text-muted-foreground" data-oid="4bb5dbbc26">{user?.email ?? "Saved on this device"}</span>
+          <span data-state={syncState} className="type-caption inline-flex items-center gap-ds-xs text-muted-foreground data-[state=error]:text-destructive" data-oid="4bb5dbbc26" data-oid-text-editable="false" data-oid-text-source="expression:f11d470f5145|expression:99549a1512be">
+            {syncState === "error" ? <CloudOff className="h-3.5 w-3.5" data-oid="ab7c552d40" /> : syncState === "saving" ? <RefreshCw className="h-3.5 w-3.5 animate-spin" data-oid="2076fc5a83" /> : <Cloud className="h-3.5 w-3.5" data-oid="2b4e61e256" />}
+            {syncState === "local" ? "Saved on this device" : syncState === "saving" ? "Saving…" : syncState === "conflict" ? "Sync conflict — download backup" : syncState === "error" ? "Couldn't save — retrying" : "Saved to your account"}
+          </span>
         </div>
-        <button type="button" onClick={() => void signOut()} className="ds-button ds-button-secondary inline-flex items-center gap-ds-xs" data-oid="9ec8570b06" data-oid-text-editable="false">
+        <button type="button" disabled={syncState === "saving" || syncState === "error" || syncState === "conflict"} onClick={() => void signOut()} className="ds-button ds-button-secondary inline-flex items-center gap-ds-xs" data-oid="9ec8570b06" data-oid-text-editable="false">
           <LogOut className="h-4 w-4" data-oid="d914e005cc" />
-          {user ? "Log out" : "Sign up"}
+          {user ? "Sign out" : "Exit"}
         </button>
       </div>
     </header>

@@ -2,27 +2,27 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { User } from "@supabase/supabase-js"
 import { supabase, supabaseConfigured } from "./supabase"
 
-type AuthResult = { error?: string; needsConfirmation?: boolean }
-
 type AuthContextValue = {
   user: User | null
   loading: boolean
   configured: boolean
   guest: boolean
-  signUp: (email: string, password: string, name: string) => Promise<AuthResult>
-  signIn: (email: string, password: string) => Promise<AuthResult>
+  signInWithGoogle: () => Promise<{ error?: string }>
   signOut: () => Promise<void>
-  resetPassword: (email: string) => Promise<AuthResult>
-  updatePassword: (password: string) => Promise<AuthResult>
   continueAsGuest: () => void
 }
 
 const GUEST_KEY = "sweet-2027-guest"
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+// Where Google/Supabase sends the user back to. Works on localhost, previews and
+// https://2027-sweet-planner.vercel.app because it is built from the current origin.
+const redirectUrl = () => `${window.location.origin}${import.meta.env.BASE_URL}`
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(supabaseConfigured)
+  // Device-only mode exists only while Supabase isn't connected yet.
   const [guest, setGuest] = useState(() => !supabaseConfigured && localStorage.getItem(GUEST_KEY) === "1")
 
   useEffect(() => {
@@ -32,6 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return
       setUser(data.session?.user ?? null)
       setLoading(false)
+      // Clean the OAuth ?code= from the address bar after sign-in.
+      const url = new URL(window.location.href)
+      if (url.searchParams.has("code")) {
+        url.searchParams.delete("code")
+        window.history.replaceState(window.history.state, "", url.toString())
+      }
     })
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
@@ -42,20 +48,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const signUp = useCallback(async (email: string, password: string, name: string): Promise<AuthResult> => {
-    if (!supabase) return { error: "Accounts aren't connected yet." }
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { display_name: name }, emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}auth` },
+  const signInWithGoogle = useCallback(async () => {
+    if (!supabase) return { error: "Google sign-in isn't connected yet." }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: redirectUrl(), queryParams: { prompt: "select_account" } },
     })
-    if (error) return { error: error.message }
-    return { needsConfirmation: !data.session }
-  }, [])
-
-  const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
-    if (!supabase) return { error: "Accounts aren't connected yet." }
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
     return error ? { error: error.message } : {}
   }, [])
 
@@ -66,20 +64,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
-  const resetPassword = useCallback(async (email: string): Promise<AuthResult> => {
-    if (!supabase) return { error: "Accounts aren't connected yet." }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}reset-password`,
-    })
-    return error ? { error: error.message } : {}
-  }, [])
-
-  const updatePassword = useCallback(async (password: string): Promise<AuthResult> => {
-    if (!supabase) return { error: "Accounts aren't connected yet." }
-    const { error } = await supabase.auth.updateUser({ password })
-    return error ? { error: error.message } : {}
-  }, [])
-
   const continueAsGuest = useCallback(() => {
     if (supabaseConfigured) return
     localStorage.setItem(GUEST_KEY, "1")
@@ -87,8 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, loading, configured: supabaseConfigured, guest, signUp, signIn, signOut, resetPassword, updatePassword, continueAsGuest }),
-    [user, loading, guest, signUp, signIn, signOut, resetPassword, updatePassword, continueAsGuest],
+    () => ({ user, loading, configured: supabaseConfigured, guest, signInWithGoogle, signOut, continueAsGuest }),
+    [user, loading, guest, signInWithGoogle, signOut, continueAsGuest],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
@@ -100,8 +84,16 @@ export function useAuth() {
   return ctx
 }
 
+type Meta = { full_name?: string; name?: string; display_name?: string; avatar_url?: string; picture?: string }
+
 export function displayName(user: User | null) {
   if (!user) return "Guest"
-  const meta = user.user_metadata as { display_name?: string } | undefined
-  return meta?.display_name || user.email?.split("@")[0] || "Planner"
+  const meta = (user.user_metadata ?? {}) as Meta
+  return meta.full_name || meta.name || meta.display_name || user.email?.split("@")[0] || "Planner"
+}
+
+export function avatarUrl(user: User | null) {
+  if (!user) return null
+  const meta = (user.user_metadata ?? {}) as Meta
+  return meta.avatar_url || meta.picture || null
 }
